@@ -1,0 +1,76 @@
+{
+  "item_type": "album",
+  "artist": "Midriff",
+  "current": {
+    "title": "Pocket",
+    "type": "album"
+  },
+  "trackinfo": [
+    {
+      "artist": null,
+      "title": "Drain You",
+      "duration": 204.75,
+      "track_num": 1,
+      "title_link": "/track/drain-you",
+      "streaming": 1,
+      "file": {
+        "mp3-128": "placeholder-not-a-stream"
+      }
+    },
+    {
+      "artist": null,
+      "title": "Wintering",
+      "duration": 196.27,
+      "track_num": 2,
+      "title_link": "/track/wintering",
+      "streaming": 1,
+      "file": {
+        "mp3-128": "placeholder-not-a-stream"
+      }
+    },
+    {
+      "artist": null,
+      "title": "Vice",
+      "duration": 186.188,
+      "track_num": 3,
+      "title_link": "/track/vice",
+      "streaming": 1,
+      "file": {
+        "mp3-128": "placeholder-not-a-stream"
+      }
+    },
+    {
+      "artist": null,
+      "title": "Sedative",
+      "duration": 14.9072,
+      "track_num": 4,
+      "title_link": "/track/sedative",
+      "streaming": 1,
+      "file": {
+        "mp3-128": "placeholder-not-a-stream"
+      }
+    },
+    {
+      "artist": null,
+      "title": "Pulling Teeth",
+      "duration": 295.078,
+      "track_num": 5,
+      "title_link": "/track/pulling-teeth-2",
+      "streaming": 1,
+      "file": {
+        "mp3-128": "placeholder-not-a-stream"
+      }
+    },
+    {
+      "artist": null,
+      "title": "Six Feet Deep",
+      "duration": 288.158,
+      "track_num": 6,
+      "title_link": "/track/six-feet-deep",
+      "streaming": 1,
+      "file": {
+        "mp3-128": "placeholder-not-a-stream"
+      }
+    }
+  ]
+}

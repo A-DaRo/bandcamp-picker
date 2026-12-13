@@ -1,0 +1,10 @@
+{
+  "name": "bandcamp-picker",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Firefox extension: pick Bandcamp tracks and hand them to a local music queue",
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test"
+  }
+}

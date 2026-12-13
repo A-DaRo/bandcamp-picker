@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "Bandcamp Picker",
+  "version": "0.1.0",
+  "description": "Pick Bandcamp tracks and hand them to a local music queue. Runs only on Bandcamp album and track pages; makes no requests and stores nothing.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "bandcamp-picker@a-daro.github.io",
+      "strict_min_version": "128.0",
+      "data_collection_permissions": {
+        "required": ["none"]
+      }
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://*.bandcamp.com/album/*", "https://*.bandcamp.com/track/*"],
+      "js": ["lib/tralbum.js", "lib/queue-url.js", "content/picker.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

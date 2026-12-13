@@ -1,0 +1,21 @@
+{
+  "item_type": "track",
+  "artist": "Midriff",
+  "current": {
+    "title": "Drain You",
+    "type": "track"
+  },
+  "trackinfo": [
+    {
+      "artist": null,
+      "title": "Drain You",
+      "duration": 204.75,
+      "track_num": 1,
+      "title_link": "/track/drain-you",
+      "streaming": 1,
+      "file": {
+        "mp3-128": "placeholder-not-a-stream"
+      }
+    }
+  ]
+}
