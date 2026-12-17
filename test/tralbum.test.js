@@ -25,6 +25,7 @@ test('album fixture yields one item per track in order', () => {
     album: 'Pocket',
     duration: 205,
     streamable: true,
+    site: 'bandcamp',
   });
   assert.deepEqual(items.map((item) => item.title), [
     'Drain You', 'Wintering', 'Vice', 'Sedative', 'Pulling Teeth', 'Six Feet Deep',
@@ -49,6 +50,7 @@ test('track page yields one item, album name comes from the page', () => {
     album: 'Pocket',
     duration: 205,
     streamable: true,
+    site: 'bandcamp',
   }]);
 });
 
@@ -56,7 +58,7 @@ test('items never carry stream URLs or other page payload', () => {
   const data = lib.parseTralbum(readFixture('track-drain-you.json'));
   const items = lib.itemsFromTralbum(data, { pageUrl: TRACK_URL, albumTitle: 'Pocket' });
   assert.ok(!JSON.stringify(items).includes('placeholder-not-a-stream'));
-  assert.deepEqual(Object.keys(items[0]).sort(), ['album', 'artist', 'duration', 'streamable', 'title', 'url']);
+  assert.deepEqual(Object.keys(items[0]).sort(), ['album', 'artist', 'duration', 'site', 'streamable', 'title', 'url']);
 });
 
 test('links that are not Bandcamp track pages are skipped', () => {

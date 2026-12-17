@@ -12,7 +12,7 @@ const plain = (value) => (value === undefined ? value : JSON.parse(JSON.stringif
 
 function loadLib() {
   const sandbox = vm.createContext({ TextEncoder, btoa, URL });
-  for (const file of ['tralbum.js', 'queue-url.js']) {
+  for (const file of ['tralbum.js', 'sites.js', 'queue-url.js']) {
     const source = fs.readFileSync(path.join(__dirname, '..', 'src', 'lib', file), 'utf8');
     vm.runInContext(source, sandbox, { filename: file });
   }

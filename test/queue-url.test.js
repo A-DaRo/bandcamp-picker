@@ -21,13 +21,13 @@ test('builds one music-queue URL with base64url items and verified=1', () => {
   assert.ok(url.endsWith(SUFFIX));
   assert.match(url.slice(PREFIX.length, -SUFFIX.length), /^[A-Za-z0-9_-]+$/);
   assert.deepEqual(decode(url), [
-    { url: 'https://midriff1.bandcamp.com/track/drain-you', artist: 'Midriff', title: 'Drain You', album: 'Pocket', duration: 205, streamable: true },
-    { url: 'https://midriff1.bandcamp.com/track/wintering', artist: 'Midriff', title: 'Wintering', album: 'Pocket', duration: 196, streamable: true },
+    { url: 'https://midriff1.bandcamp.com/track/drain-you', artist: 'Midriff', title: 'Drain You', album: 'Pocket', duration: 205, streamable: true, site: 'bandcamp' },
+    { url: 'https://midriff1.bandcamp.com/track/wintering', artist: 'Midriff', title: 'Wintering', album: 'Pocket', duration: 196, streamable: true, site: 'bandcamp' },
   ]);
 });
 
 test('non-ASCII titles survive the round trip', () => {
-  const item = { url: 'https://x.bandcamp.com/track/a', artist: 'Ärzte', title: 'Ünïcode ✓ 漢字', album: '', duration: null, streamable: false };
+  const item = { url: 'https://x.bandcamp.com/track/a', artist: 'Ärzte', title: 'Ünïcode ✓ 漢字', album: '', duration: null, streamable: false, site: 'bandcamp' };
   const decoded = decode(lib.buildQueueUrl([item]));
   assert.equal(decoded[0].artist, 'Ärzte');
   assert.equal(decoded[0].title, 'Ünïcode ✓ 漢字');

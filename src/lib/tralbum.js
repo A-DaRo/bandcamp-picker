@@ -59,7 +59,7 @@
   // Turns the tralbum data into queue items, in track order. Options:
   //   pageUrl:    URL of the page the data came from (resolves relative links)
   //   albumTitle: album name when the data does not contain it (track pages)
-  // Each item: { url, artist, title, album, duration (seconds or null), streamable }.
+  // Each item: { url, artist, title, album, duration (seconds or null), streamable, site }.
   function itemsFromTralbum(data, options) {
     const opts = options || {};
     const baseUrl = opts.pageUrl;
@@ -84,6 +84,7 @@
         album,
         duration: durationSeconds(track.duration),
         streamable: isStreamable(track),
+        site: 'bandcamp',
       });
     }
     return items;
