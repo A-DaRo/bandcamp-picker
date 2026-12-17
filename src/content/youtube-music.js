@@ -13,13 +13,19 @@
     return node ? node.textContent : '';
   }
 
+  // Returns null when this is not a watch page, otherwise { item } where
+  // item is null when the title cannot be read.
   function readTrack() {
-    return lib.trackItem('youtube', {
+    if (!lib.youtubeTrackUrl(location.href)) {
+      return null;
+    }
+    const item = lib.trackItem('youtube', {
       url: location.href,
       artist: textOf('ytmusic-player-bar .byline a'),
       title: textOf('ytmusic-player-bar .title'),
       duration: lib.youtubeDurationFromTimeInfo(textOf('ytmusic-player-bar .time-info')),
     });
+    return { item };
   }
 
   lib.mountTrackPanel(readTrack);

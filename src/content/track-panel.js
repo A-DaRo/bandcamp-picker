@@ -1,8 +1,10 @@
 /*
  * Floating panel for single-track pages (SoundCloud, YouTube Music). The
  * site script supplies readItem(), which reads the page at call time and
- * returns a queue item or null. The panel exists only while readItem()
- * returns an item. Both buttons re-read the page when clicked.
+ * returns null when the page is not a track page, or { item } where item is
+ * null when the track cannot be read. The panel exists only on track pages.
+ * Unreadable tracks show a message and disabled buttons; an empty item is
+ * never sent. Both buttons re-read the page when clicked.
  * Pure DOM: no network, nothing stored.
  */
 (function (global) {
@@ -11,6 +13,7 @@
   const lib = global.BandcampPicker;
   const PANEL_ID = 'bp-track-panel';
   const STYLE_ID = 'bp-track-style';
+  const UNREADABLE = 'Could not read this track';
 
   const STYLE = [
     '#bp-track-panel {',
@@ -39,6 +42,7 @@
     '  border: 1px solid var(--bp-accent); background: transparent; color: var(--bp-accent);',
     '}',
     '#bp-track-panel button.bp-primary { background: var(--bp-accent); color: var(--bp-on-accent); }',
+    '#bp-track-panel button:disabled { opacity: 0.5; cursor: default; }',
     '#bp-track-panel button:focus-visible { outline: 2px solid var(--bp-accent); outline-offset: 2px; }',
   ].join('\n');
 
@@ -79,12 +83,14 @@
     let panel = null;
     let summary = null;
     let status = null;
+    let addButton = null;
+    let matchButton = null;
     let timer = 0;
 
     function build() {
       injectStyle();
-      const addButton = create('button', { type: 'button', className: 'bp-primary', text: 'Add to music queue' });
-      const matchButton = create('button', { type: 'button', text: 'Match' });
+      addButton = create('button', { type: 'button', className: 'bp-primary', text: 'Add to music queue' });
+      matchButton = create('button', { type: 'button', text: 'Match' });
       summary = create('div', { className: 'bp-summary' });
       status = create('div', { className: 'bp-status', role: 'status' });
       const actions = create('div', { className: 'bp-actions' });
@@ -98,25 +104,32 @@
     }
 
     function send(kind) {
-      const item = readSafely(readItem);
-      if (!item) {
-        status.textContent = 'No track on this page to send.';
+      const page = readSafely(readItem);
+      if (!page || !page.item) {
+        status.textContent = UNREADABLE + '.';
+        setEnabled(false);
         return;
       }
+      const item = page.item;
       try {
         const url = kind === 'add' ? lib.buildQueueUrl([item]) : lib.buildMatchUrl(item);
+        summary.textContent = summaryOf(item);
         status.textContent = (kind === 'add' ? 'Handed to' : 'Sent for matching to') +
           ' the music queue. Confirm the prompt if Firefox asks.';
-        summary.textContent = summaryOf(item);
         window.location.href = url;
       } catch (error) {
         status.textContent = 'This track cannot be sent: ' + error.message;
       }
     }
 
+    function setEnabled(enabled) {
+      addButton.disabled = !enabled;
+      matchButton.disabled = !enabled;
+    }
+
     function sync() {
-      const item = readSafely(readItem);
-      if (!item) {
+      const page = readSafely(readItem);
+      if (!page) {
         if (panel) {
           panel.remove();
           panel = null;
@@ -126,10 +139,12 @@
       if (!panel) {
         panel = build();
       }
-      const text = summaryOf(item);
+      const item = page.item;
+      const text = item ? summaryOf(item) : UNREADABLE;
       if (summary.textContent !== text) {
         summary.textContent = text;
       }
+      setEnabled(Boolean(item));
     }
 
     function schedule() {

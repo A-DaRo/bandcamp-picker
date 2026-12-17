@@ -32,9 +32,11 @@ track pages come from `#name-section h3.albumTitle .fromAlbum`, because the
 track page JSON does not carry them. Stream URLs in `file` are never read or
 forwarded: only whether an audio file is listed.
 
-SoundCloud reads `meta[property="og:title"]`, the artist from
-`meta[property="soundcloud:user"]` (or the username link), and the duration from
-`meta[itemprop="duration"]` as an ISO 8601 value. YouTube Music reads the
+SoundCloud reads the track header first (`.soundTitle__username` and
+`.soundTitle__title span`), so it follows client-side navigation. The meta tags
+(`og:title`, `itemprop="duration"` as ISO 8601) are used only when `og:url` is
+the current track, and `document.title` is the last resort. A track whose artist
+or title cannot be read is not sent; the panel says so and disables its buttons. YouTube Music reads the
 player bar: `.title`, the first link in `.byline`, and the part after the slash
 in `.time-info`.
 

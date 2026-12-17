@@ -126,18 +126,43 @@
     return seconds > 0 ? seconds : null;
   }
 
+  // Trims and collapses runs of whitespace, as rendered text often has them.
+  function collapseSpace(value) {
+    return typeof value === 'string' ? value.replace(/\s+/g, ' ').trim() : '';
+  }
+
+  // SoundCloud's document title, live form:
+  //   "Stream <title> by <artist> | Listen online for free on SoundCloud"
+  // Titles may contain " by " themselves, so the artist is split off at the
+  // last " by ". Returns { artist, title } or null.
+  function soundcloudDocumentTitle(text) {
+    if (typeof text !== 'string') {
+      return null;
+    }
+    const head = collapseSpace(text)
+      .replace(/\s*\|\s*Listen online.*$/i, '')
+      .replace(/^Stream\s+/i, '');
+    const at = head.lastIndexOf(' by ');
+    if (at === -1) {
+      return null;
+    }
+    const title = head.slice(0, at).trim();
+    const artist = head.slice(at + 4).trim();
+    return title && artist ? { artist, title } : null;
+  }
+
   // Builds one queue item from raw page values, or returns null when the URL
   // is not a canonical track of the site or the title is empty.
   function trackItem(site, fields) {
     const raw = fields || {};
     const url = canonicalTrackUrl(site, raw.url);
-    const title = typeof raw.title === 'string' ? raw.title.trim() : '';
+    const title = collapseSpace(raw.title);
     if (!url || !title) {
       return null;
     }
     return {
       url,
-      artist: typeof raw.artist === 'string' ? raw.artist.trim() : '',
+      artist: collapseSpace(raw.artist),
       title,
       duration: normalizeDuration(raw.duration),
       site,
@@ -153,6 +178,8 @@
     clockDurationSeconds,
     youtubeDurationFromTimeInfo,
     normalizeDuration,
+    collapseSpace,
+    soundcloudDocumentTitle,
     trackItem,
   });
 })(globalThis);

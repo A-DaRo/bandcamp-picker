@@ -79,3 +79,30 @@ test('trackItem canonicalises the URL, trims text and drops unusable titles', ()
   assert.equal(lib.trackItem('soundcloud', { url: 'https://soundcloud.com/a', title: 'T' }), null);
   assert.equal(lib.trackItem('vimeo', { url: 'https://vimeo.com/1', title: 'T' }), null);
 });
+
+test('SoundCloud document title: artist is split off at the last " by " before the site suffix', () => {
+  assert.deepEqual(
+    lib.soundcloudDocumentTitle('Stream Flickermood by Forss | Listen online for free on SoundCloud'),
+    { artist: 'Forss', title: 'Flickermood' },
+  );
+  assert.deepEqual(
+    lib.soundcloudDocumentTitle('Stream Made by Hand by Some Band | Listen online for free on SoundCloud'),
+    { artist: 'Some Band', title: 'Made by Hand' },
+  );
+  assert.deepEqual(
+    lib.soundcloudDocumentTitle('  Stream   Spaced\n Title  by  Artist Name  | Listen online '),
+    { artist: 'Artist Name', title: 'Spaced Title' },
+  );
+  assert.deepEqual(lib.soundcloudDocumentTitle('Flickermood by Forss'), { artist: 'Forss', title: 'Flickermood' });
+  assert.equal(lib.soundcloudDocumentTitle('SoundCloud'), null);
+  assert.equal(lib.soundcloudDocumentTitle('Stream Nameless | Listen online for free on SoundCloud'), null);
+  assert.equal(lib.soundcloudDocumentTitle(' by Nobody | Listen online'), null);
+  assert.equal(lib.soundcloudDocumentTitle(undefined), null);
+});
+
+test('trackItem collapses whitespace in title and artist', () => {
+  assert.deepEqual(
+    lib.trackItem('soundcloud', { url: 'https://soundcloud.com/a/b', artist: ' A\n  B ', title: 'T \t U' }),
+    { url: 'https://soundcloud.com/a/b', artist: 'A B', title: 'T U', duration: null, site: 'soundcloud' },
+  );
+});
