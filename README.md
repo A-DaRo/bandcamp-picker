@@ -1,62 +1,99 @@
-# Bandcamp Picker
+# Music Picker
 
-A Firefox extension that adds a checkbox to each track of a Bandcamp album and
-a button to Bandcamp track pages. Picked tracks are handed to the local music
-queue through a `music-queue://` URL. The extension makes no network requests,
-stores nothing, and asks for no permissions beyond its content script on
-Bandcamp pages.
+A Firefox extension that adds picking controls to Bandcamp, SoundCloud and
+YouTube Music pages. Bandcamp album and track pages get checkboxes and buttons;
+SoundCloud and YouTube Music track pages get a small floating panel. Picked
+tracks are handed to a local music queue through a `music-queue://` URL, and a
+track can be sent to be matched across the three services. The extension makes
+no network requests, stores nothing, and asks for no permissions beyond its
+content scripts on those sites.
 
 ## What it does
 
-- Album pages (`https://*.bandcamp.com/album/*`): a checkbox before each track
-  row, a small panel with "Add selected" (with a count) and "Add album".
-  Tracks handed off during the current page view are marked "queued"; the
-  marks are gone after a reload.
-- Track pages (`https://*.bandcamp.com/track/*`): one "Add to music queue" button.
+- Bandcamp album pages (`https://*.bandcamp.com/album/*`): a checkbox before each
+  track row, a "Match" button on each row, and a small panel with "Add selected"
+  (with a count) and "Add album". Tracks handed off during the current page view
+  are marked "queued"; the marks are gone after a reload.
+- Bandcamp track pages (`https://*.bandcamp.com/track/*`): "Add to music queue"
+  and "Match" buttons.
+- SoundCloud single-track pages (`https://soundcloud.com/*`, not playlists or
+  site pages) and YouTube Music watch pages (`https://music.youtube.com/*`, only
+  `/watch?v=`): a panel in the bottom-right corner with "Add to music queue" and
+  "Match". The panel names the track it will send ("Match: artist — title"),
+  and both buttons read the page again when clicked. The panel follows
+  client-side navigation, so it appears and disappears without a reload.
 - Works in light and dark color schemes, uses real buttons and checkboxes with
   labels, and shows focus rings, so it can be used from the keyboard.
 
-Track metadata comes from the page's own `script[data-tralbum]` JSON
+Bandcamp metadata comes from the page's own `script[data-tralbum]` JSON
 (`current.title` for the album name, `artist`, and `trackinfo[]` with `title`,
 `duration`, `title_link`, `track_num`, `file`, `streaming`). Album names on
 track pages come from `#name-section h3.albumTitle .fromAlbum`, because the
 track page JSON does not carry them. Stream URLs in `file` are never read or
 forwarded: only whether an audio file is listed.
 
+SoundCloud reads `meta[property="og:title"]`, the artist from
+`meta[property="soundcloud:user"]` (or the username link), and the duration from
+`meta[itemprop="duration"]` as an ISO 8601 value. YouTube Music reads the
+player bar: `.title`, the first link in `.byline`, and the part after the slash
+in `.time-info`.
+
 ## URL contract
 
-Each click on "Add selected", "Add album" or "Add to music queue" makes one
-navigation:
+Each click makes one navigation to one of two forms. Both carry the same
+encoding: `items` is the base64url encoding (RFC 4648 section 5, no `=`
+padding) of the UTF-8 bytes of a JSON array.
+
+Add (from the picking controls):
 
 ```
-music-queue://add?items=<base64url(JSON)>&verified=1
+music-queue://add?items=<base64url(JSON array of 1 to 100 objects)>&verified=1
 ```
 
-- `items` is the base64url encoding (RFC 4648 section 5, no `=` padding) of the
-  UTF-8 bytes of a JSON array with 1 to 100 objects.
 - `verified=1` is always present: every track was picked by the user.
-- Each item object has these keys:
 
-| key          | type            | meaning                                                  |
-|--------------|-----------------|----------------------------------------------------------|
-| `url`        | string          | canonical `https://<artist>.bandcamp.com/track/<slug>` (no query or fragment) |
-| `artist`     | string          | track artist, or the album artist; may be `""`           |
-| `title`      | string          | track title, never empty                                 |
-| `album`      | string          | album name; may be `""`                                  |
-| `duration`   | integer or null | length in whole seconds, or `null` when unknown          |
-| `streamable` | boolean         | `false` when the page lists no audio file for the track  |
+Match (from a "Match" button; exactly one item):
 
-Example decoded item array:
+```
+music-queue://match?items=<base64url(JSON array with exactly 1 object)>
+```
+
+- There is no `verified` parameter on `match`.
+
+Item keys:
+
+| key        | type            | meaning                                                                 |
+|------------|-----------------|-------------------------------------------------------------------------|
+| `url`      | string          | canonical track URL of the site (see below)                             |
+| `artist`   | string          | track artist; may be `""`                                               |
+| `title`    | string          | track title, never empty                                                |
+| `duration` | integer or null | length in whole seconds, or `null` when unknown                         |
+| `site`     | string          | `"youtube"`, `"soundcloud"` or `"bandcamp"`                             |
+
+Add items for Bandcamp also carry `album` (may be `""`) and `streamable`
+(`false` when the page lists no audio file for the track). Match items never
+carry those two keys.
+
+Canonical URLs:
+
+- YouTube Music: `https://music.youtube.com/watch?v=<11-character id>`; the
+  `v` parameter is the only one kept.
+- SoundCloud: `https://soundcloud.com/<user>/<track>`, with no query, fragment
+  or trailing slash.
+- Bandcamp: `https://<artist>.bandcamp.com/track/<slug>`, with no query or
+  fragment.
+
+Example decoded match item array:
 
 ```json
-[{"url":"https://midriff1.bandcamp.com/track/drain-you","artist":"Midriff","title":"Drain You","album":"Pocket","duration":205,"streamable":true}]
+[{"url":"https://soundcloud.com/some-artist/some-track","artist":"Some Artist","title":"Some Track","duration":225,"site":"soundcloud"}]
 ```
 
 The host handler must not trust the URL: it should check the scheme is
-`https`, the host ends in `.bandcamp.com` and the path starts with `/track/`,
-and it should accept `duration: null`. The add-on builds the URL in
-`src/lib/queue-url.js`; the unit tests in `test/queue-url.test.js` pin the
-format.
+`https`, the host is one of the three sites, and the path matches that site's
+track form, and it should accept `duration: null`. The add-on builds the URLs
+in `src/lib/queue-url.js` and the site rules in `src/lib/sites.js`; the unit
+tests in `test/` pin the formats.
 
 Firefox asks the user to confirm the external application when the URL is
 opened, so one click gives at most one prompt.
@@ -64,15 +101,20 @@ opened, so one click gives at most one prompt.
 ## Layout
 
 ```
-src/manifest.json          MV3 manifest, content script match patterns
-src/content/picker.js      page integration (DOM only, no network)
-src/lib/tralbum.js         pure: parse data-tralbum, build items
-src/lib/queue-url.js       pure: build the music-queue URL
-test/                      node:test unit tests and fixtures
+src/manifest.json               MV3 manifest, content script match patterns
+src/content/picker.js           Bandcamp album and track pages (DOM only, no network)
+src/content/track-panel.js      floating panel for single-track pages (DOM only)
+src/content/soundcloud.js       SoundCloud track reader
+src/content/youtube-music.js    YouTube Music watch page reader
+src/lib/tralbum.js              pure: parse data-tralbum, build Bandcamp items
+src/lib/sites.js                pure: canonical track URLs, duration parsers, items
+src/lib/queue-url.js            pure: build the music-queue add and match URLs
+test/                           node:test unit tests and fixtures
 ```
 
 Fixtures in `test/fixtures/` are metadata from a public Bandcamp album and
-track page, with the stream URLs replaced by a placeholder.
+track page, with the stream URLs replaced by a placeholder, and sample URLs and
+durations for the other two sites.
 
 ## Development
 
@@ -89,7 +131,7 @@ nix shell nixpkgs#nodejs_24 -c npx --yes web-ext@8 lint -s src
 nix shell nixpkgs#nodejs_24 -c npx --yes web-ext@8 build -s src -a dist
 ```
 
-The unsigned build is `dist/bandcamp_picker-0.1.0.zip` (`dist/` is git-ignored).
+The unsigned build is `dist/music_picker-0.2.0.zip` (`dist/` is git-ignored).
 `web-ext` names unsigned builds `.zip`; the signed output is the `.xpi`.
 
 ## Signing (unlisted, done by the maintainer)
@@ -115,11 +157,22 @@ The NixOS configuration pins the signed `.xpi` by URL and SHA-256 with
 the add-on means: build, sign, create a release, then update the URL and hash
 in the configuration. The hash is over the signed file.
 
+## Privacy
+
+The add-on makes no network requests and stores nothing: no cookies, no local
+storage, no history. It reads the text of the page it runs on (track metadata
+only) and hands it to the local handler through the URL above. It has no
+permissions beyond its content scripts on the three sites.
+
 ## Limits
 
 - Verified against saved Bandcamp album and track pages (selectors and JSON
-  fields above). The DOM behaviour in a live Firefox session was not exercised
-  in this repository; that check belongs to the first real install.
+  fields above). The SoundCloud and YouTube Music selectors were written from
+  the page structure described in the add-on design and have not been checked
+  against a live page; the first real session on each site is the test.
+- The panel's content scripts run only on the matched pages. Because
+  YouTube Music changes page without reloading, the script is matched on the
+  whole `music.youtube.com` site and does nothing outside `/watch?v=`.
 - Hand-off relies on Firefox's external protocol prompt; if no handler is
   registered for `music-queue`, Firefox shows its own error and the page stays.
 

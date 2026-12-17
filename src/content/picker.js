@@ -1,7 +1,8 @@
 /*
- * Page integration for Bandcamp album and track pages. Adds a checkbox to each
- * track row (album pages), a floating panel (album pages), or a button (track
- * pages). Hand-off is one navigation to a music-queue:// URL per click.
+ * Page integration for Bandcamp album and track pages. Adds a checkbox and a
+ * Match button to each track row (album pages), a floating panel (album
+ * pages), or buttons (track pages). Hand-off is one navigation to a
+ * music-queue:// URL per click.
  * Nothing is stored and no request is made; state lives for this page only.
  */
 (function (global) {
@@ -49,6 +50,7 @@
     '.bp-queued-label { display: none; margin-left: 8px; font-size: 11px; color: var(--bp-muted); }',
     'tr.bp-queued .bp-queued-label { display: inline; }',
     '.bp-track { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; }',
+    '.bp-match { margin-left: 8px; }',
   ].join('\n');
 
   function create(tag, props) {
@@ -74,14 +76,23 @@
     (document.head || document.documentElement).appendChild(style);
   }
 
-  // Opens the music-queue URL for the items. The browser asks the user to
-  // confirm the external application once per hand-off.
+  // Opens a music-queue URL. The browser asks the user to confirm the
+  // external application once per hand-off.
+  function navigate(url) {
+    window.location.href = url;
+  }
+
   function handOff(items) {
     const url = lib.buildQueueUrl(items);
     for (const item of items) {
       handedOff.add(item.url);
     }
-    window.location.href = url;
+    navigate(url);
+  }
+
+  // Asks the host to find this track on the other services.
+  function matchTrack(item) {
+    navigate(lib.buildMatchUrl(item));
   }
 
   function plural(count) {
@@ -109,7 +120,10 @@
       row.insertBefore(cell, row.firstChild);
       const titleBox = row.querySelector('.title-col .title') || row.querySelector('.title-col');
       if (titleBox) {
-        titleBox.appendChild(create('span', { className: 'bp-queued-label', text: 'queued' }));
+        const matchButton = create('button', { type: 'button', className: 'bp-btn bp-match', text: 'Match' });
+        matchButton.setAttribute('aria-label', 'Match ' + item.title + ' on other services');
+        matchButton.addEventListener('click', () => matchTrack(item));
+        titleBox.append(create('span', { className: 'bp-queued-label', text: 'queued' }), matchButton);
       }
       entries.push({ row, box, item });
     }
@@ -183,13 +197,18 @@
       return;
     }
     const button = create('button', { type: 'button', className: 'bp-btn bp-primary', text: 'Add to music queue' });
+    const matchButton = create('button', { type: 'button', className: 'bp-btn bp-match', text: 'Match' });
     const status = create('span', { className: 'bp-status', role: 'status' });
     button.addEventListener('click', () => {
       handOff(items.slice(0, 1));
       status.textContent = 'Handed to the music queue. Confirm the prompt if Firefox asks.';
     });
+    matchButton.addEventListener('click', () => {
+      matchTrack(items[0]);
+      status.textContent = 'Sent to the music queue for matching. Confirm the prompt if Firefox asks.';
+    });
     const wrap = create('div', { className: 'bp-track' });
-    wrap.append(button, status);
+    wrap.append(button, matchButton, status);
     heading.insertAdjacentElement('afterend', wrap);
   }
 

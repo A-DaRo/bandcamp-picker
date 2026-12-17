@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Bandcamp Picker",
-  "version": "0.1.0",
-  "description": "Pick Bandcamp tracks and hand them to a local music queue. Runs only on Bandcamp album and track pages; makes no requests and stores nothing.",
+  "name": "Music Picker",
+  "version": "0.2.0",
+  "description": "Pick tracks on Bandcamp, SoundCloud and YouTube Music and hand them to a local music queue or match them across services. Runs only on those sites; makes no requests and stores nothing.",
   "browser_specific_settings": {
     "gecko": {
       "id": "bandcamp-picker@a-daro.github.io",
@@ -15,7 +15,17 @@
   "content_scripts": [
     {
       "matches": ["https://*.bandcamp.com/album/*", "https://*.bandcamp.com/track/*"],
-      "js": ["lib/tralbum.js", "lib/queue-url.js", "content/picker.js"],
+      "js": ["lib/tralbum.js", "lib/sites.js", "lib/queue-url.js", "content/picker.js"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://soundcloud.com/*"],
+      "js": ["lib/tralbum.js", "lib/sites.js", "lib/queue-url.js", "content/track-panel.js", "content/soundcloud.js"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://music.youtube.com/*"],
+      "js": ["lib/tralbum.js", "lib/sites.js", "lib/queue-url.js", "content/track-panel.js", "content/youtube-music.js"],
       "run_at": "document_idle"
     }
   ]
