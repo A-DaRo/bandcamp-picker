@@ -100,10 +100,18 @@ tests in `test/` pin the formats.
 Firefox asks the user to confirm the external application when the URL is
 opened, so one click gives at most one prompt.
 
+## Why Manifest V2
+
+In Manifest V3 the sites an add-on runs on are permissions the user grants. Firefox
+asks for them when an add-on is installed from a page, but never for an add-on
+copied into a profile's `extensions` folder, which is how the web apps get this one:
+it then loads and runs on no page. In Manifest V2 the content-script matches come
+with the install. The add-on uses only content scripts, so nothing else differs.
+
 ## Layout
 
 ```
-src/manifest.json               MV3 manifest, content script match patterns
+src/manifest.json               MV2 manifest, content script match patterns
 src/content/picker.js           Bandcamp album and track pages (DOM only, no network)
 src/content/track-panel.js      floating panel for single-track pages (DOM only)
 src/content/soundcloud.js       SoundCloud track reader
@@ -133,7 +141,7 @@ nix shell nixpkgs#nodejs_24 -c npx --yes web-ext@8 lint -s src
 nix shell nixpkgs#nodejs_24 -c npx --yes web-ext@8 build -s src -a dist
 ```
 
-The unsigned build is `dist/music_picker-0.2.0.zip` (`dist/` is git-ignored).
+The unsigned build is `dist/music_picker-0.2.1.zip` (`dist/` is git-ignored).
 `web-ext` names unsigned builds `.zip`; the signed output is the `.xpi`.
 
 ## Signing (unlisted, done by the maintainer)

@@ -1,6 +1,6 @@
 {
   "name": "bandcamp-picker",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "description": "Firefox extension: pick tracks on Bandcamp, SoundCloud and YouTube Music and hand them to a local music queue",
   "license": "MIT",
